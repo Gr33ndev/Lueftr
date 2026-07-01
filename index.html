@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>Lüftr</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #f9fafb;
+            --surface: #ffffff;
+            --text: #111827;
+            --text-muted: #6b7280;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --border: #e5e7eb;
+            --error: #ef4444;
+
+            --cool-bg: #eff6ff;
+            --cool-text: #1e3a8a;
+            --mod-bg: #fefce8;
+            --mod-text: #854d0e;
+            --hot-bg: #fef2f2;
+            --hot-text: #991b1b;
+            --ice-bg: #ecfeff;
+            --ice-text: #164e63;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .card {
+            background: var(--surface);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+            width: 100%;
+            max-width: 460px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .logo {
+            font-weight: 800;
+            margin-top: 0;
+            margin-bottom: 8px;
+            font-size: 32px;
+            letter-spacing: -0.04em;
+            color: var(--text);
+        }
+
+        .logo span {
+            color: var(--primary);
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 15px;
+            margin-bottom: 32px;
+            line-height: 1.4;
+        }
+
+        input {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 16px;
+            margin-bottom: 16px;
+            box-sizing: border-box;
+            transition: all 0.2s;
+            background: var(--bg);
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: var(--surface);
+        }
+
+        button {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .loader {
+            display: none;
+            margin-top: 24px;
+            color: var(--text-muted);
+            font-size: 14px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .result {
+            margin-top: 32px;
+            padding-top: 32px;
+            border-top: 1px solid var(--border);
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .label {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .window {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--text);
+            margin: 12px 0;
+            letter-spacing: -0.02em;
+        }
+
+        .temp {
+            font-size: 16px;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+
+        .advice-box {
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            text-align: left;
+            font-weight: 500;
+            margin-bottom: 24px;
+        }
+
+        .advice-cool {
+            background: var(--cool-bg);
+            color: var(--cool-text);
+        }
+
+        .advice-mod {
+            background: var(--mod-bg);
+            color: var(--mod-text);
+        }
+
+        .advice-hot {
+            background: var(--hot-bg);
+            color: var(--hot-text);
+        }
+
+        .advice-ice {
+            background: var(--ice-bg);
+            color: var(--ice-text);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 180px;
+            width: 100%;
+            margin-top: 16px;
+        }
+
+        .error {
+            color: var(--error);
+            margin-top: 16px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .footer a {
+            color: inherit;
+            text-decoration: none;
+            font-weight: 500;
+            display: inline-block;
+            transition: color 0.2s;
+        }
+
+        .footer a:hover {
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="logo">Lüft<span>r</span></div>
+    <p class="subtitle">Smart ventilation timing to optimize air quality and temperature year-round.</p>
+
+    <input aria-label="City or address" autocapitalize="words" autocomplete="street-address"
+           autocorrect="off" enterkeyhint="search"
+           id="address" inputmode="text" placeholder="Enter your city or address..."
+           spellcheck="false" type="text"/>
+    <button id="btn">Analyze Forecast</button>
+
+    <div class="loader" id="loader">Scanning weather data...</div>
+    <div class="error" id="error"></div>
+
+    <div class="result" id="result">
+        <div class="label" id="mode-label">Target Window</div>
+        <div class="window" id="window">--:--</div>
+        <div class="temp" id="temp">--</div>
+        <div class="advice-box" id="advice"></div>
+
+        <div class="label" style="margin-bottom: 8px;">Temperature Curve</div>
+        <div class="chart-container">
+            <canvas id="forecastChart"></canvas>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div>&copy; 2026 Gilian Rehm</div>
+        <a href="https://gr33ndev.github.io/imprint/">Imprint &amp; Privacy</a>
+    </footer>
+</div>
+
+<script>
+    const WINTER_MAX_TEMP = 18;
+    const SLEEP_SAFE_TEMP = 24;
+    const STRICT_RANGE = 1.5;
+    const WINTER_CUTOFF_HOUR = 18;
+    const SUMMER_CUTOFF_HOUR = 10;
+    const FORECAST_HOURS = 24;
+
+    // Nominatim's usage policy asks for an identifying User-Agent / Referer and
+    // rate limiting. Browsers forbid setting User-Agent, but Referer is sent
+    // automatically, and we keep to a single request per user action.
+    const GEOCODE_URL = 'https://nominatim.openstreetmap.org/search';
+
+    // Warm hues for hot air, cooling through green/teal as it drops. Teal begins
+    // at 20C and a low of 18-19C reads clearly cool. Fill opacity kept low so the
+    // stacked transitions stay clean rather than muddy.
+    const COLOR_STOPS = [
+        {t: 32, line: 'rgba(220, 38, 38, 1)', fill: 'rgba(220, 38, 38, 0.14)'},
+        {t: 28, line: 'rgba(239, 68, 68, 1)', fill: 'rgba(239, 68, 68, 0.14)'},
+        {t: 24, line: 'rgba(249, 115, 22, 1)', fill: 'rgba(249, 115, 22, 0.14)'},
+        {t: 22, line: 'rgba(234, 179, 8, 1)', fill: 'rgba(234, 179, 8, 0.14)'},
+        {t: 20, line: 'rgba(16, 185, 129, 1)', fill: 'rgba(16, 185, 129, 0.14)'},
+        {t: 17, line: 'rgba(20, 184, 166, 1)', fill: 'rgba(20, 184, 166, 0.14)'},
+        {t: 11, line: 'rgba(59, 130, 246, 1)', fill: 'rgba(59, 130, 246, 0.14)'},
+        {t: 2, line: 'rgba(6, 182, 212, 1)', fill: 'rgba(6, 182, 212, 0.14)'},
+        {t: -8, line: 'rgba(191, 219, 254, 1)', fill: 'rgba(191, 219, 254, 0.14)'}
+    ];
+
+    const el = (id) => document.getElementById(id);
+
+    // Open-Meteo returns naive local-time strings for the queried location
+    // (e.g. "2026-07-01T14:00"). Parse them as location-local so all
+    // comparisons stay in the location's timezone, independent of the browser.
+    const parseLocalTime = (isoStr) => new Date(`${isoStr}:00`);
+    const formatTime = (isoStr) =>
+        parseLocalTime(isoStr).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+
+    let chartInstance = null;
+    let inFlightController = null;
+
+    el('btn').addEventListener('click', getVentilationTime);
+    el('address').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') getVentilationTime();
+    });
+
+    function showError(msg) {
+        const errorEl = el('error');
+        errorEl.innerText = msg;
+        errorEl.style.display = 'block';
+    }
+
+    function minMax(values) {
+        let min = Infinity;
+        let max = -Infinity;
+        for (const v of values) {
+            if (v < min) min = v;
+            if (v > max) max = v;
+        }
+        return {min, max};
+    }
+
+    async function geocode(query, signal) {
+        const url = `${GEOCODE_URL}?format=json&limit=1&q=${encodeURIComponent(query)}`;
+        const res = await fetch(url, {signal});
+        if (!res.ok) throw new Error('Location lookup failed. Please try again.');
+        const data = await res.json();
+        if (!data.length) throw new Error("Couldn't find that location.");
+        return data[0];
+    }
+
+    // display_name is a comma-separated hierarchy, most-specific first. The
+    // first segment is often a house number, so fall back to the first segment
+    // that isn't purely numeric.
+    function resolveLocationName(displayName) {
+        const parts = displayName.split(',').map(p => p.trim()).filter(Boolean);
+        const named = parts.find(p => !/^\d+$/.test(p));
+        return named || parts[0] || 'your location';
+    }
+
+    async function fetchForecast(lat, lon, signal) {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+            `&hourly=temperature_2m&timezone=auto&forecast_days=2`;
+        const res = await fetch(url, {signal});
+        if (!res.ok) throw new Error('Weather lookup failed. Please try again.');
+        const data = await res.json();
+        const times = data.hourly?.time;
+        const temps = data.hourly?.temperature_2m;
+        if (!times?.length || !temps?.length) throw new Error('No forecast data available for this location.');
+        return {times, temps, utcOffsetSeconds: data.utc_offset_seconds ?? 0};
+    }
+
+    // "Now" in the location's local timezone, expressed as a naive local Date
+    // so it lines up with parseLocalTime(times[i]).
+    function locationNow(utcOffsetSeconds) {
+        const nowUtcMs = Date.now();
+        const browserOffsetMs = new Date().getTimezoneOffset() * 60 * 1000;
+        return new Date(nowUtcMs + browserOffsetMs + utcOffsetSeconds * 1000);
+    }
+
+    function findStartIndex(times, now) {
+        const idx = times.findIndex(t => parseLocalTime(t) > now);
+        return idx === -1 ? 0 : idx;
+    }
+
+    function computeHorizon(now, isWinterMode) {
+        const horizon = new Date(now);
+        const cutoffHour = isWinterMode ? WINTER_CUTOFF_HOUR : SUMMER_CUTOFF_HOUR;
+        if (horizon.getHours() >= cutoffHour) {
+            horizon.setDate(horizon.getDate() + 1);
+        }
+        horizon.setHours(cutoffHour, 0, 0, 0);
+        return horizon;
+    }
+
+    function findLimitIndex(times, startIndex, horizon) {
+        for (let i = startIndex; i < times.length; i++) {
+            if (parseLocalTime(times[i]) > horizon) return i;
+        }
+        return times.length;
+    }
+
+    function findTargetIndex(temps, startIndex, limitIndex, isWinterMode) {
+        let targetTemp = isWinterMode ? -Infinity : Infinity;
+        let targetIndex = -1;
+        for (let i = startIndex; i < limitIndex; i++) {
+            const better = isWinterMode ? temps[i] > targetTemp : temps[i] < targetTemp;
+            if (better) {
+                targetTemp = temps[i];
+                targetIndex = i;
+            }
+        }
+        return {targetTemp, targetIndex};
+    }
+
+    function computeWindow(temps, startIndex, limitIndex, targetIndex, targetTemp, isWinterMode) {
+        let startIdx = targetIndex;
+        let endIdx = targetIndex;
+
+        while (startIdx > startIndex) {
+            const prevTemp = temps[startIdx - 1];
+            const isWithinStrictRange = Math.abs(prevTemp - targetTemp) <= STRICT_RANGE;
+            const isSafeSummerNight = !isWinterMode && targetTemp <= SLEEP_SAFE_TEMP && prevTemp <= SLEEP_SAFE_TEMP;
+            if (isWithinStrictRange || isSafeSummerNight) {
+                startIdx--;
+            } else {
+                break;
+            }
+        }
+
+        while (endIdx < limitIndex - 1) {
+            const nextTemp = temps[endIdx + 1];
+            if (Math.abs(nextTemp - targetTemp) <= STRICT_RANGE) {
+                endIdx++;
+            } else {
+                break;
+            }
+        }
+
+        return {startIdx, endIdx};
+    }
+
+    function renderAdvice(context) {
+        const {times, targetTemp, targetIndex, locationName, isWinterMode} = context;
+        const windowEl = el('window');
+        const tempEl = el('temp');
+        const adviceEl = el('advice');
+        const modeLabel = el('mode-label');
+
+        adviceEl.className = 'advice-box';
+
+        if (isWinterMode) {
+            modeLabel.innerText = "Winter Target (Warmest)";
+            tempEl.innerText = `Highest temp will be ${targetTemp}°C in ${locationName}`;
+            adviceEl.classList.add('advice-ice');
+            adviceEl.innerHTML = "<strong>Winter Protocol:</strong> Open opposite windows for a strict 3-to-5-minute cross-draft exactly in this window. Doing this at the warmest time of day swaps the air without draining the heat from your walls and furniture. Close immediately after.";
+            return;
+        }
+
+        modeLabel.innerText = "Summer Target (Coldest)";
+        tempEl.innerText = `Lowest temp will be ${targetTemp}°C in ${locationName}`;
+
+        if (targetTemp <= 24 && targetTemp > 20) {
+            adviceEl.classList.add('advice-cool');
+            adviceEl.innerHTML = `<strong>Overnight Cooling:</strong> Safe to open before bed as it drops below ${SLEEP_SAFE_TEMP}°C. Close windows strictly by the end of this window to trap the coldest air inside before it warms up.`;
+        } else if (targetTemp <= 20) {
+            adviceEl.classList.add('advice-cool');
+            adviceEl.innerHTML = "<strong>Optimal Cooling:</strong> Excellent conditions. Open windows before bed to cool the structure, and close them by the end of the window to trap the cold air inside for the day.";
+        } else {
+            adviceEl.classList.add('advice-hot');
+            windowEl.innerText = `${formatTime(times[targetIndex])}`;
+            tempEl.innerText = `Heatwave alert: It only drops to ${targetTemp}°C.`;
+            adviceEl.innerHTML = "<strong>Heatwave Protocol:</strong> Strict 5-10 minute cross-draft exactly at this time. Swap the stale air quickly without letting ambient heat soak into the apartment.";
+        }
+    }
+
+    // The y-axis fits the day's data tightly so the curve keeps its shape.
+    // The gradient colors are then positioned by where each COLOR_STOP
+    // temperature lands *on that same fitted axis* — so 18C is teal whether the
+    // axis runs 16..35 or 5..12. Colors for temps outside the visible axis simply
+    // fall off-canvas, which is correct: you only see colors for temps on screen.
+    function computeAxis(chartData) {
+        const {min, max} = minMax(chartData);
+        const yMin = Math.floor(min) - 2;
+        const yMax = Math.ceil(max) + 2;
+        return {yMin, yMax, yRange: yMax - yMin};
+    }
+
+    // Build the temperature gradient across the actual plot area (chartArea),
+    // not the full canvas. Chart.js maps data->pixels within chartArea.top..bottom,
+    // so anchoring the gradient there makes the line and fill colors line up
+    // exactly with the y-axis. Returns null until the first layout pass, when
+    // chartArea isn't known yet.
+    function makeTempGradient(ctx, chartArea, axis, kind) {
+        if (!chartArea) return null;
+        const {yMin, yMax, yRange} = axis;
+        const {top, bottom} = chartArea;
+        const gradient = ctx.createLinearGradient(0, top, 0, bottom);
+        const getOffset = (temp) => Math.max(0, Math.min(1, (yMax - temp) / yRange));
+
+        COLOR_STOPS
+            .map(stop => ({offset: getOffset(stop.t), color: stop[kind]}))
+            .sort((a, b) => a.offset - b.offset)
+            .forEach(stop => gradient.addColorStop(stop.offset, stop.color));
+
+        return gradient;
+    }
+
+    // Scriptable color: Chart.js calls these on every layout/resize once chartArea
+    // is available, so the gradient always matches the current plot geometry.
+    function tempColor(axis, kind) {
+        return (context) => {
+            const {ctx, chartArea} = context.chart;
+            return makeTempGradient(ctx, chartArea, axis, kind) || 'rgba(148,163,184,1)';
+        };
+    }
+
+    function renderChart(context) {
+        const {chartLabels, chartData, startIndex, startIdx, endIdx} = context;
+        const ctx = el('forecastChart').getContext('2d');
+
+        const pointRadii = chartData.map((_, index) => {
+            const actualIndex = index + startIndex;
+            return (actualIndex >= startIdx && actualIndex <= endIdx) ? 5 : 0;
+        });
+
+        if (chartInstance) chartInstance.destroy();
+
+        const axis = computeAxis(chartData);
+        const {yMin, yMax, yRange} = axis;
+
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: chartLabels,
+                datasets: [{
+                    label: 'Temperature (°C)',
+                    data: chartData,
+                    borderColor: tempColor(axis, 'line'),
+                    backgroundColor: tempColor(axis, 'fill'),
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: pointRadii,
+                    pointBackgroundColor: tempColor(axis, 'line'),
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    pointHoverRadius: 7
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {display: false},
+                    tooltip: {
+                        displayColors: false,
+                        backgroundColor: 'rgba(17, 24, 39, 0.9)',
+                        padding: 10,
+                        callbacks: {label: (context) => `${context.raw}°C`}
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {display: false},
+                        ticks: {maxTicksLimit: 6, color: '#6b7280', font: {size: 11}}
+                    },
+                    y: {
+                        grid: {color: '#f3f4f6', drawBorder: false},
+                        ticks: {color: '#6b7280', font: {size: 11}, stepSize: Math.max(2, Math.floor(yRange / 5))},
+                        suggestedMin: yMin,
+                        suggestedMax: yMax
+                    }
+                },
+                interaction: {intersect: false, mode: 'index'}
+            }
+        });
+    }
+
+    async function getVentilationTime() {
+        const btn = el('btn');
+        const input = el('address');
+        const loader = el('loader');
+        const resultDiv = el('result');
+        const errorEl = el('error');
+
+        if (!input.value.trim()) {
+            showError('Please enter a location.');
+            return;
+        }
+
+        // Cancel any request still in flight from a previous submission.
+        if (inFlightController) inFlightController.abort();
+        const controller = new AbortController();
+        inFlightController = controller;
+        const {signal} = controller;
+
+        btn.disabled = true;
+        loader.style.display = 'block';
+        resultDiv.style.display = 'none';
+        errorEl.style.display = 'none';
+
+        try {
+            const {lat, lon, display_name} = await geocode(input.value, signal);
+            const locationName = resolveLocationName(display_name);
+
+            const {times, temps, utcOffsetSeconds} = await fetchForecast(lat, lon, signal);
+
+            const now = locationNow(utcOffsetSeconds);
+            const startIndex = findStartIndex(times, now);
+
+            const next24hTemps = temps.slice(startIndex, startIndex + FORECAST_HOURS);
+            const isWinterMode = minMax(next24hTemps).max < WINTER_MAX_TEMP;
+
+            const horizon = computeHorizon(now, isWinterMode);
+            const limitIndex = findLimitIndex(times, startIndex, horizon);
+
+            const chartLabels = times.slice(startIndex, limitIndex).map(formatTime);
+            const chartData = temps.slice(startIndex, limitIndex);
+
+            const {targetTemp, targetIndex} = findTargetIndex(temps, startIndex, limitIndex, isWinterMode);
+            const {
+                startIdx,
+                endIdx
+            } = computeWindow(temps, startIndex, limitIndex, targetIndex, targetTemp, isWinterMode);
+
+            el('window').innerText = `${formatTime(times[startIdx])} - ${formatTime(times[endIdx])}`;
+
+            renderAdvice({times, targetTemp, targetIndex, locationName, isWinterMode});
+            renderChart({chartLabels, chartData, startIndex, startIdx, endIdx});
+
+            loader.style.display = 'none';
+            resultDiv.style.display = 'block';
+        } catch (e) {
+            // A newer submission aborted this one; stay silent and let it take over.
+            if (e.name === 'AbortError') return;
+            showError(e.message);
+            loader.style.display = 'none';
+        } finally {
+            // Only the most recent request owns the button/loader state.
+            if (inFlightController === controller) {
+                inFlightController = null;
+                btn.disabled = false;
+            }
+        }
+    }
+</script>
+</body>
+</html>
